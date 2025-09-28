@@ -1,0 +1,224 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Restaurant Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="row g-0">
+                    <div class="col-md-4">
+                        {% if restaurant.image_url %}
+                        <img src="{{ restaurant.image_url }}" class="img-fluid rounded-start h-100" 
+                             style="object-fit: cover; min-height: 300px;" alt="{{ restaurant.name }}">
+                        {% else %}
+                        <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" 
+                             class="img-fluid rounded-start h-100" style="object-fit: cover; min-height: 300px;" alt="{{ restaurant.name }}">
+                        {% endif %}
+                    </div>
+                    <div class="col-md-8">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h2 class="fw-bold mb-2">{{ restaurant.name }}</h2>
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="badge bg-success me-2">
+                                            <i class="fas fa-star"></i> {{ "%.1f"|format(restaurant.rating) }}
+                                        </span>
+                                        <span class="badge bg-secondary me-2">{{ restaurant.cuisine_type.replace('_', ' ').title() }}</span>
+                                        <span class="text-muted">
+                                            <i class="fas fa-clock me-1"></i>{{ restaurant.delivery_time }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <p class="text-muted mb-3">{{ restaurant.description }}</p>
+                            
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <div class="border-end">
+                                        <h6 class="text-primary mb-1">₹{{ restaurant.delivery_fee }}</h6>
+                                        <small class="text-muted">Delivery Fee</small>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="border-end">
+                                        <h6 class="text-primary mb-1">₹{{ restaurant.minimum_order }}</h6>
+                                        <small class="text-muted">Min Order</small>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <h6 class="text-primary mb-1">{{ restaurant.delivery_time }}</h6>
+                                    <small class="text-muted">Delivery Time</small>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-3">
+                                <p class="mb-1"><i class="fas fa-map-marker-alt text-danger me-2"></i>{{ restaurant.address }}</p>
+                                {% if restaurant.phone %}
+                                <p class="mb-0"><i class="fas fa-phone text-success me-2"></i>{{ restaurant.phone }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menu Items -->
+    <div class="row">
+        <div class="col-12">
+            <h3 class="fw-bold mb-4">Menu</h3>
+            
+            {% if menu_categories %}
+            {% for category, items in menu_categories.items() %}
+            <div class="mb-5">
+                <h4 class="fw-bold text-primary mb-3 border-bottom pb-2">
+                    {{ category.replace('_', ' ').title() }}
+                </h4>
+                
+                <div class="row g-4">
+                    {% for item in items %}
+                    <div class="col-lg-6">
+                        <div class="menu-item-card card h-100 border-0 shadow-sm">
+                            <div class="row g-0">
+                                <div class="col-4">
+                                    {% if item.image_url %}
+                                    <img src="{{ item.image_url }}" class="img-fluid rounded-start menu-item-img" alt="{{ item.name }}">
+                                    {% else %}
+                                    <img src="https://images.unsplash.com/photo-1565958011703-44f9829ba187?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
+                                         class="img-fluid rounded-start menu-item-img" alt="{{ item.name }}">
+                                    {% endif %}
+                                </div>
+                                <div class="col-8">
+                                    <div class="card-body p-3">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <h6 class="card-title mb-0">{{ item.name }}</h6>
+                                            <div class="text-end">
+                                                {% if item.is_vegetarian %}
+                                                <span class="badge bg-success me-1" title="Vegetarian">
+                                                    <i class="fas fa-leaf"></i>
+                                                </span>
+                                                {% endif %}
+                                                {% if item.is_vegan %}
+                                                <span class="badge bg-success" title="Vegan">V</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        
+                                        <p class="card-text small text-muted mb-2">{{ item.description[:60] }}{% if item.description|length > 60 %}...{% endif %}</p>
+                                        
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="text-primary mb-0">₹{{ item.price }}</h6>
+                                                {% if item.preparation_time %}
+                                                <small class="text-muted">{{ item.preparation_time }} mins</small>
+                                                {% endif %}
+                                            </div>
+                                            
+                                            {% if current_user.is_authenticated %}
+                                            <form method="POST" action="{{ url_for('orders.add_to_cart') }}" class="d-inline">
+                                                <input type="hidden" name="menu_item_id" value="{{ item.id }}">
+                                                <input type="hidden" name="quantity" value="1">
+                                                <button type="submit" class="btn btn-primary btn-sm add-to-cart-btn">
+                                                    <i class="fas fa-plus"></i> Add
+                                                </button>
+                                            </form>
+                                            {% else %}
+                                            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm">
+                                                Login to Add
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-utensils fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No menu items available</h5>
+                <p class="text-muted">This restaurant is currently updating their menu.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Add to Cart Modal (for quantity and special instructions) -->
+<div class="modal fade" id="addToCartModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add to Cart</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('orders.add_to_cart') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="menu_item_id" id="modal-item-id">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Quantity</label>
+                        <div class="quantity-controls d-flex align-items-center">
+                            <button type="button" class="quantity-btn" data-action="decrease">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number" name="quantity" class="form-control quantity-input text-center mx-2" 
+                                   style="width: 80px;" value="1" min="1" max="10">
+                            <button type="button" class="quantity-btn" data-action="increase">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Special Instructions (Optional)</label>
+                        <textarea name="special_instructions" class="form-control" rows="3" 
+                                  placeholder="Any special requests or modifications..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add to Cart</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Enhanced add to cart with modal
+document.addEventListener('DOMContentLoaded', function() {
+    // Simple add to cart (existing buttons)
+    document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            // Let the form submit normally for now
+            // Could be enhanced to show success message
+        });
+    });
+    
+    // Quantity controls in modal
+    document.querySelectorAll('.quantity-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const action = this.dataset.action;
+            const input = this.closest('.quantity-controls').querySelector('.quantity-input');
+            let currentValue = parseInt(input.value);
+            
+            if (action === 'increase' && currentValue < 10) {
+                input.value = currentValue + 1;
+            } else if (action === 'decrease' && currentValue > 1) {
+                input.value = currentValue - 1;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends "layouts/base.html" %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="fw-bold mb-3">Restaurants Near You</h2>
+            
+            <!-- Search and Filters -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" id="restaurant-search" 
+                               placeholder="Search restaurants..." value="{{ search_query }}">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" id="cuisine-filter" onchange="filterByCuisine(this.value)">
+                        <option value="">All Cuisines</option>
+                        {% for cuisine in cuisines %}
+                        <option value="{{ cuisine }}" {{ 'selected' if cuisine == current_cuisine }}>
+                            {{ cuisine.replace('_', ' ').title() }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-primary w-100" onclick="clearFilters()">
+                        <i class="fas fa-filter"></i> Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Restaurants Grid -->
+    <div class="row g-4">
+        {% for restaurant in restaurants.items %}
+        <div class="col-lg-4 col-md-6">
+            <div class="restaurant-card card h-100 shadow-sm border-0">
+                {% if restaurant.image_url %}
+                <img src="{{ restaurant.image_url }}" class="card-img-top restaurant-img" alt="{{ restaurant.name }}">
+                {% else %}
+                <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80" 
+                     class="card-img-top restaurant-img" alt="{{ restaurant.name }}">
+                {% endif %}
+                
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title mb-0">{{ restaurant.name }}</h5>
+                        <span class="badge bg-success">
+                            <i class="fas fa-star"></i> {{ "%.1f"|format(restaurant.rating) }}
+                        </span>
+                    </div>
+                    
+                    <div class="d-flex align-items-center mb-2">
+                        <span class="badge bg-secondary me-2">{{ restaurant.cuisine_type.replace('_', ' ').title() }}</span>
+                        <small class="text-muted">
+                            <i class="fas fa-clock me-1"></i>{{ restaurant.delivery_time }}
+                        </small>
+                    </div>
+                    
+                    <p class="card-text text-muted small mb-3">
+                        {{ restaurant.description[:100] }}{% if restaurant.description|length > 100 %}...{% endif %}
+                    </p>
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted d-block">
+                                <i class="fas fa-motorcycle me-1"></i>₹{{ restaurant.delivery_fee }} delivery
+                            </small>
+                            <small class="text-muted">
+                                <i class="fas fa-rupee-sign me-1"></i>Min order ₹{{ restaurant.minimum_order }}
+                            </small>
+                        </div>
+                        <a href="{{ url_for('restaurants.restaurant_detail', restaurant_id=restaurant.id) }}" 
+                           class="btn btn-primary">View Menu</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No restaurants found</h5>
+                <p class="text-muted">Try adjusting your search criteria or browse all restaurants.</p>
+                <a href="{{ url_for('restaurants.list_restaurants') }}" class="btn btn-primary">
+                    View All Restaurants
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if restaurants.pages > 1 %}
+    <nav aria-label="Restaurant pagination" class="mt-5">
+        <ul class="pagination justify-content-center">
+            {% if restaurants.has_prev %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('restaurants.list_restaurants', page=restaurants.prev_num, cuisine=current_cuisine, search=search_query) }}">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for page in restaurants.iter_pages() %}
+                {% if page %}
+                    {% if page != restaurants.page %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('restaurants.list_restaurants', page=page, cuisine=current_cuisine, search=search_query) }}">
+                            {{ page }}
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ page }}</span>
+                    </li>
+                    {% endif %}
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">...</span>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if restaurants.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('restaurants.list_restaurants', page=restaurants.next_num, cuisine=current_cuisine, search=search_query) }}">
+                    Next <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<script>
+function filterByCuisine(cuisine) {
+    const currentUrl = new URL(window.location);
+    if (cuisine) {
+        currentUrl.searchParams.set('cuisine', cuisine);
+    } else {
+        currentUrl.searchParams.delete('cuisine');
+    }
+    currentUrl.searchParams.delete('page'); // Reset to first page
+    window.location.href = currentUrl.toString();
+}
+
+function clearFilters() {
+    const currentUrl = new URL(window.location);
+    currentUrl.searchParams.delete('cuisine');
+    currentUrl.searchParams.delete('search');
+    currentUrl.searchParams.delete('page');
+    window.location.href = currentUrl.toString();
+}
+
+// Real-time search
+document.getElementById('restaurant-search').addEventListener('input', debounce(function(e) {
+    const currentUrl = new URL(window.location);
+    if (e.target.value.trim()) {
+        currentUrl.searchParams.set('search', e.target.value.trim());
+    } else {
+        currentUrl.searchParams.delete('search');
+    }
+    currentUrl.searchParams.delete('page'); // Reset to first page
+    window.location.href = currentUrl.toString();
+}, 500));
+
+// Debounce function
+function debounce(func, wait) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+}
+</script>
+{% endblock %}
